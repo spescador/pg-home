@@ -622,12 +622,11 @@ function dbReady(){
 
 // ── Helper genérico para queries
 async function q(table, opts){
-  var ref = db.from(table);
-  if(opts && opts.select)  ref = ref.select(opts.select);
+  var ref = db.from(table).select((opts && opts.select) ? opts.select : '*');
   if(opts && opts.eq)      for(var k in opts.eq) ref = ref.eq(k, opts.eq[k]);
   if(opts && opts.order)   ref = ref.order(opts.order, {ascending: opts.asc !== false});
   var {data, error} = await ref;
-  if(error){ console.error(table, error); return []; }
+  if(error){ console.error(table, error); throw new Error(table + ': ' + error.message); }
   return data || [];
 }
 
@@ -730,7 +729,8 @@ async function loadAll(){
 
   } catch(err){
     console.error('loadAll error', err);
-    showToast('Error cargando datos','er');
+    var msg = (err && err.message) ? err.message : JSON.stringify(err);
+    showToast('Error: ' + msg, 'er');
   }
   showLoading(false);
   renderAll();
