@@ -622,12 +622,18 @@ function dbReady(){
 
 // ── Helper genérico para queries
 async function q(table, opts){
-  var ref = db.from(table).select((opts && opts.select) ? opts.select : '*');
-  if(opts && opts.eq)      for(var k in opts.eq) ref = ref.eq(k, opts.eq[k]);
-  if(opts && opts.order)   ref = ref.order(opts.order, {ascending: opts.asc !== false});
-  var {data, error} = await ref;
-  if(error){ console.error(table, error); throw new Error(table + ': ' + error.message); }
-  return data || [];
+  var sel = (opts && opts.select) ? opts.select : '*';
+  var ref = db.from(table).select(sel);
+  if(opts && opts.eq){
+    var keys = Object.keys(opts.eq);
+    for(var i=0; i<keys.length; i++){
+      ref = ref.filter(keys[i], 'eq', opts.eq[keys[i]]);
+    }
+  }
+  if(opts && opts.order) ref = ref.order(opts.order, {ascending: opts.asc !== false});
+  var res = await ref;
+  if(res.error){ console.error(table, res.error); throw new Error(table + ': ' + res.error.message); }
+  return res.data || [];
 }
 
 // ══════════════════════════════════════════════════════
